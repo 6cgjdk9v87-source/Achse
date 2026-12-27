@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Achsmessung</title>
+<style>
+body{font-family:-apple-system,sans-serif;margin:16px;max-width:480px}
+button{font-size:18px;padding:12px;margin:6px 0;width:100%}
+input{font-size:18px;width:100%;padding:8px;margin:4px 0}
+.big{font-size:40px;text-align:center;margin:12px 0}
+</style>
+</head>
+<body>
+<h2>Sturz</h2>
+<div class="big" id="live">--</div>
+<button onclick="start()">Sensoren aktivieren</button>
+<button onclick="zero()">Nullpunkt setzen</button>
+<button onclick="measure()">Sturz messen (2 s Mittelwert)</button>
+<div class="big" id="result">--</div>
+<h2>Spur (Schnurmethode)</h2>
+Abstand vorne (mm)<input id="f" type="number" step="0.1">
+Abstand hinten (mm)<input id="r" type="number" step="0.1">
+Abstand der Messpunkte (mm)<input id="d" type="number" value="600">
+<button onclick="toe()">Spur berechnen</button>
+<div class="big" id="toeout">--</div>
+<script>
+let raw=0,offset=0,active=false;
+function handler(e){
+  if(e.beta===null)return;
+  raw=e.beta-90;
+  document.getElementById('live').textContent=(raw-offset).toFixed(2)+'°';
+}
+async function start(){
+  if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission){
+    const p=await DeviceOrientationEvent.requestPermission();
+    if(p!=='granted'){alert('Zugriff abgelehnt');return;}
+  }
+  window.addEventListener('deviceorientation',handler);
+  active=true;
+}
+function zero(){offset=raw;}
+function measure(){
+  if(!active){alert('Erst Sensoren aktivieren');return;}
+  const v=[];
+  const t=setInterval(()=>v.push(raw-offset),50);
+  setTimeout(()=>{
+    clearInterval(t);
+    const m=v.reduce((a,b)=>a+b,0)/v.length;
+    document.getElementById('result').textContent='Sturz: '+m.toFixed(2)+'°';
+  },2000);
+}
+function toe(){
+  const f=parseFloat(document.getElementById('f').value);
+  const r=parseFloat(document.getElementById('r').value);
+  const d=parseFloat(document.getElementById('d').value);
+  if(isNaN(f)||isNaN(r)||isNaN(d)||d<=0){alert('Bitte alle Werte eintragen');return;}
+  const diff=r-f;
+  const deg=Math.atan(diff/d)*180/Math.PI;
+  document.getElementById('toeout').textContent=diff.toFixed(1)+' mm / '+deg.toFixed(2)+'° (plus = Vorspur)';
+}
+</script>
+</body>
+</html>
